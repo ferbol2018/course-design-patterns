@@ -58,7 +58,7 @@ Las funcionalidades identificadas son:
 | JSON | Almacenamiento de datos |
 | Postman | Pruebas funcionales |
 | PowerShell | Administración y ejecución del proyecto |
-| Git | Control de versiones (pendiente de configuración) |
+| Git | Control de versiones y almacenamiento remoto del código, mediante las ramas main y refactorizacion. |
 
 ## 3.2. Estructura original identificada
 
@@ -153,9 +153,40 @@ Cada patrón deberá justificarse mediante su relación con los problemas identi
 
 # 7. Implementación de la refactorización
 
-*Pendiente de desarrollo.*
+## 7.1. Implementación inicial del patrón Repository
 
-En esta sección se documentarán las modificaciones realizadas, los componentes creados, las decisiones arquitectónicas y las evidencias de implementación.
+### Problema abordado
+
+La clase original `DatabaseConnection`, ubicada en `utils/database_connection.py`, concentraba operaciones de lectura y escritura de archivos JSON, además de métodos específicos para gestionar productos, categorías y favoritos.
+
+Esta estructura generaba acoplamiento entre la persistencia de datos y las funcionalidades de la aplicación, dificultando la separación de responsabilidades y la reutilización del código.
+
+### Solución implementada
+
+Se creó el archivo `repositories/json_repository.py`, que contiene la clase `JsonRepository`, encargada de centralizar las operaciones de lectura y escritura de archivos JSON.
+
+La clase incorpora los siguientes métodos:
+
+- `read()`: permite recuperar los datos almacenados en un archivo JSON.
+- `write(data)`: permite persistir información en formato JSON.
+
+La implementación utiliza `pathlib.Path` para gestionar las rutas de los archivos y el módulo `json` para la serialización y deserialización de los datos.
+
+### Validación funcional
+
+Se realizó una prueba utilizando un archivo JSON temporal, con el propósito de verificar el funcionamiento de las operaciones de escritura y lectura.
+
+Durante la prueba se almacenó un conjunto de datos de ejemplo y posteriormente se recuperó mediante el método `read()`. El resultado permitió comprobar que los datos se almacenaron y recuperaron correctamente, conservando su estructura y valores.
+
+**Resultado:** prueba funcional de lectura y escritura satisfactoria.
+
+**Evidencia:** EV-16 – Prueba funcional del repositorio JSON.
+
+### Estado de la implementación
+
+Se cuenta con un repositorio genérico de persistencia JSON funcional, que constituye la base para la creación de repositorios específicos y la posterior integración con la capa de servicios.
+
+La integración con los recursos existentes y la migración de las operaciones de persistencia se realizarán progresivamente.
 
 # 8. Pruebas y validación final
 
