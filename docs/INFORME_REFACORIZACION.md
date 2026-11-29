@@ -188,6 +188,69 @@ Se cuenta con un repositorio genérico de persistencia JSON funcional, que const
 
 La integración con los recursos existentes y la migración de las operaciones de persistencia se realizarán progresivamente.
 
+### 7.2. Implementación del repositorio de productos
+
+Se creó la clase `ProductRepository` en el archivo `repositories/product_repository.py`, aplicando el patrón Repository para separar el acceso a los datos de la lógica de los endpoints.
+
+La clase utiliza internamente `JsonRepository` y proporciona las siguientes operaciones:
+
+- `get_all()`: consulta todos los productos.
+- `get_by_id(product_id)`: busca un producto por su identificador.
+- `get_by_category(category)`: filtra productos por categoría.
+- `add(new_product)`: agrega un producto y persiste los cambios.
+
+**Validación realizada:**
+
+Se ejecutaron pruebas de lectura, búsqueda por identificador y filtrado por categoría sobre el archivo `db.json`.
+
+Resultados:
+- Total de productos consultados: 22.
+- Producto encontrado con ID 1: T-Shirt.
+- Productos encontrados en la categoría `men`: 8.
+
+Las pruebas fueron satisfactorias y no requirieron modificar la estructura de la base de datos original.
+
+**Evidencia:** EV-17-prueba-product-repository.png.
+
+**Estado:** Repositorio de productos creado y pruebas iniciales de consulta aprobadas. La integración con el endpoint de productos está pendiente.
+
+### 7.3. Validación de escritura del repositorio de productos
+
+Se realizó una prueba de escritura utilizando un archivo JSON temporal (`test_products.json`), con el propósito de verificar que `ProductRepository` pudiera agregar y recuperar productos sin alterar la base de datos original.
+
+**Pruebas realizadas:**
+- Inicialización de un archivo JSON con una colección de productos vacía.
+- Inserción de un producto de prueba.
+- Recuperación de la colección mediante `get_all()`.
+- Búsqueda del producto insertado mediante `get_by_id()`.
+
+**Resultado:** Las operaciones finalizaron correctamente. El producto fue persistido y recuperado con sus atributos originales.
+
+**Evidencia:** EV-18-prueba-escritura-product-repository.png.
+
+**Estado:** Pruebas iniciales de lectura, filtrado y escritura del repositorio de productos aprobadas. Integración con `ProductsResource` realizada y validada mediante pruebas en Postman.
+
+### 7.4. Integración del ProductRepository con ProductsResource
+
+Se realizó la integración del patrón Repository con el endpoint `ProductsResource`, sustituyendo el acceso directo a la base de datos JSON por la utilización de la clase `ProductRepository`.
+
+Con esta modificación, la responsabilidad de consultar, filtrar y almacenar productos queda delegada al repositorio, mientras que el endpoint se encarga de recibir las solicitudes HTTP, validar el token en las consultas y devolver las respuestas correspondientes.
+
+**Operaciones integradas y pruebas realizadas:**
+
+- Consulta de todos los productos mediante `GET /products`.
+- Filtrado de productos por categoría mediante `GET /products?category=men`.
+- Consulta de un producto específico mediante `GET /products/1`.
+- Verificación de la respuesta 404 al consultar un producto inexistente mediante `GET /products/999`.
+- Creación de un producto mediante `POST /products`.
+- Recuperación del producto creado mediante `GET /products/22`, comprobando que la información quedó persistida en el archivo `db.json`.
+
+**Resultados:** Las pruebas realizadas en Postman finalizaron correctamente. El endpoint pudo consultar, filtrar y recuperar productos mediante `ProductRepository`. También se comprobó la creación de un producto y su posterior recuperación desde el almacenamiento JSON.
+
+**Evidencias:** EV-19 a EV-24, correspondientes a las pruebas de integración del repositorio con el endpoint de productos.
+
+**Estado:** Integración del patrón Repository en el módulo de productos implementada y validada.
+
 # 8. Pruebas y validación final
 
 *Pendiente de desarrollo.*
