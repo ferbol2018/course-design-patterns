@@ -1,29 +1,17 @@
 from flask_restful import Resource, reqparse
 from flask import request
 from repositories.product_repository import ProductRepository
-
-
-# Valida el token recibido en la solicitud.
-def is_valid_token(token):
-    return token == 'abcd1234'
-
+from security.auth_decorator import require_token
 
 class ProductsResource(Resource):
     def __init__(self):
         # Se utiliza el repositorio para acceder a los productos.
         self.repository = ProductRepository()
 
+    @require_token
     def get(self, product_id=None):
-        # Obtiene el token y el posible filtro de categoría.
-        token = request.headers.get('Authorization')
+        # Obtiene el posible filtro de categoría.
         category_filter = request.args.get('category')
-
-        # Verifica que la solicitud esté autenticada.
-        if not token:
-            return {'message': 'Unauthorized acces token not found'}, 401
-
-        if not is_valid_token(token):
-            return {'message': 'Unauthorized invalid token'}, 401
 
         # Consulta los productos que pertenecen a una categoría.
         if category_filter:
@@ -41,6 +29,7 @@ class ProductsResource(Resource):
         # Si no hay filtros, devuelve todos los productos.
         return self.repository.get_all()
 
+    @require_token
     def post(self):
         # Define los campos obligatorios para crear un producto.
         parser = reqparse.RequestParser()

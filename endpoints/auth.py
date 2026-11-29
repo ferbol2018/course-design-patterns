@@ -7,7 +7,7 @@ class AuthenticationResource(Resource):
         password = request.json.get('password')
 
         if username == 'student' and password == 'desingp':
-            token = 'abcd12345'
+            token = 'abcd1234'
             return {'token': token}, 200
         else:
             return {'message': 'unauthorized'}, 401

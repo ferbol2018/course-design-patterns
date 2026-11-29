@@ -251,6 +251,76 @@ Con esta modificación, la responsabilidad de consultar, filtrar y almacenar pro
 
 **Estado:** Integración del patrón Repository en el módulo de productos implementada y validada.
 
+### 7.5. Implementación del patrón Decorator para la autenticación
+
+**Problema abordado**
+
+En la implementación original, la validación del token de autenticación se encontraba repetida directamente en los métodos de los recursos HTTP. Esto generaba duplicación de código y dificultaba el mantenimiento de las reglas de seguridad.
+
+Adicionalmente, se identificó que el método `POST` de `ProductsResource` no realizaba validación del token, permitiendo solicitudes de creación de productos sin autenticación.
+
+También existía una inconsistencia entre el token generado por el endpoint `/auth` (`abcd12345`) y el token aceptado por los recursos protegidos (`abcd1234`).
+
+**Solución implementada**
+
+Se creó el archivo `security/auth_decorator.py`, donde se implementó el decorador `require_token`.
+
+Este componente utiliza `functools.wraps` para conservar los metadatos del método decorado y `flask.request` para obtener el encabezado `Authorization` de cada solicitud.
+
+El decorador realiza las siguientes operaciones:
+
+- Obtiene el token enviado en el encabezado `Authorization`.
+- Comprueba que el token esté presente.
+- Valida que el token corresponda al valor autorizado.
+- Devuelve una respuesta HTTP 401 cuando el token no existe o es inválido.
+- Permite ejecutar el método original cuando la autenticación es correcta.
+
+**Integración con ProductsResource**
+
+Se incorporó el decorador `@require_token` en los métodos `get()` y `post()` de `ProductsResource`.
+
+Con esta modificación, la autenticación quedó separada de la lógica de consulta y creación de productos. Los métodos del recurso ya no necesitan implementar directamente las comprobaciones del token.
+
+Esta solución también corrigió la ausencia de validación de autenticación que existía en el método `POST`.
+
+**Corrección de la inconsistencia del token**
+
+Durante las pruebas se comprobó que el endpoint `/auth` generaba un token diferente al aceptado por los recursos protegidos.
+
+Para corregir esta inconsistencia, se unificó el valor del token generado en `endpoints/auth.py` con el valor validado por el decorador: `abcd1234`.
+
+De esta manera, el token obtenido durante el inicio de sesión puede utilizarse para acceder a los recursos protegidos.
+
+**Pruebas funcionales realizadas**
+
+Se ejecutaron pruebas mediante Postman para verificar el comportamiento del decorador:
+
+| Prueba | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| GET /products con token válido | 200 OK | 200 OK |
+| GET /products sin token | 401 Unauthorized | 401 Unauthorized |
+| GET /products con token inválido | 401 Unauthorized | 401 Unauthorized |
+| POST /products sin token | 401 Unauthorized | 401 Unauthorized |
+| POST /auth con credenciales válidas | 200 OK | 200 OK |
+| GET /products utilizando el token generado por /auth | 200 OK | 200 OK |
+
+Las seis pruebas finalizaron satisfactoriamente.
+
+**Evidencias**
+
+- EV-25: GET de productos con token válido.
+- EV-26: GET de productos sin token.
+- EV-27: GET de productos con token inválido.
+- EV-28: POST de productos sin token.
+- EV-29: Inicio de sesión con token unificado.
+- EV-30: Acceso a productos utilizando el token generado por el inicio de sesión.
+
+**Estado de implementación**
+
+El patrón Decorator fue implementado e integrado en el recurso de productos. Las pruebas funcionales confirmaron la centralización de la autenticación, el rechazo de solicitudes no autorizadas y la compatibilidad entre el proceso de inicio de sesión y el acceso a los productos.
+
+La aplicación de este mecanismo a los demás recursos se considera parte de la continuación de la refactorización.
+
 # 8. Pruebas y validación final
 
 *Pendiente de desarrollo.*
