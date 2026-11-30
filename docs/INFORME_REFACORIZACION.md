@@ -480,6 +480,94 @@ Al finalizar las pruebas se restauró el archivo `db.json` al estado original, c
 
 Con esta implementación, el módulo de categorías utiliza una estructura más organizada, reutilizable y fácil de mantener.
 
+### 7.8. Refactorización del módulo de favoritos: Favorite Repository y Favorite Service
+
+#### Problemas identificados
+
+En la implementación original de `FavoritesResource` se encontraron varios problemas relacionados con la persistencia y la organización del código:
+
+- El recurso utilizaba un archivo `favorites.json` independiente que no existía en el proyecto.
+- Los favoritos se encontraban definidos dentro de `db.json`, por lo que existía una inconsistencia en la ubicación de los datos.
+- El método DELETE invocaba una operación `save_favorites()` inexistente en `DatabaseConnection`, ocasionando errores HTTP 500.
+- El recurso concentraba responsabilidades relacionadas con la recepción de solicitudes, las reglas de negocio y el acceso a los datos.
+- No existía una validación adecuada para evitar el registro duplicado de un mismo favorito.
+
+#### Solución implementada
+
+Se aplicaron los patrones Repository y Service Layer, reutilizando la infraestructura de persistencia JSON y la organización arquitectónica implementada en los módulos anteriores.
+
+**1. FavoriteRepository**
+
+Se creó `repositories/favorite_repository.py`, encargado de gestionar las operaciones de persistencia de favoritos.
+
+Se implementaron los siguientes métodos:
+
+- `get_all()`: obtiene todos los favoritos almacenados.
+- `add(new_favorite)`: agrega un favorito y persiste los cambios.
+- `remove(user_id, product_id)`: elimina el favorito correspondiente al usuario y producto indicados.
+
+El repositorio utiliza `JsonRepository` y centraliza la información en la colección `favorites` del archivo `db.json`. De esta manera, se evita depender de un archivo independiente inexistente.
+
+**2. FavoriteService**
+
+Se creó `services/favorite_service.py` para centralizar las reglas de negocio del módulo.
+
+Sus responsabilidades principales son:
+
+- Consultar todos los favoritos.
+- Comprobar si un favorito ya existe para un usuario y producto determinados.
+- Evitar registros duplicados.
+- Construir los registros de favoritos.
+- Delegar las operaciones de persistencia y eliminación al repositorio.
+
+El servicio también permite recibir una instancia de repositorio mediante inyección de dependencias.
+
+**3. Integración con FavoritesResource**
+
+Se modificó `endpoints/favorites.py` para utilizar `FavoriteService`, eliminando el acceso directo a la clase original de persistencia.
+
+Se incorporó el decorador `@require_token` en los métodos GET, POST y DELETE, reutilizando el mecanismo de autenticación desarrollado anteriormente.
+
+Se conservaron la ruta `/favorites`, los métodos HTTP y la estructura general de las operaciones del recurso.
+
+#### Pruebas funcionales realizadas en Postman
+
+| Prueba | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Consultar favoritos inicialmente vacíos | 200 OK | Correcto |
+| Crear un favorito | 201 Created | Correcto |
+| Registrar nuevamente el mismo favorito | 400 Bad Request | Correcto |
+| Consultar favoritos después de la creación | 200 OK | Correcto |
+| Eliminar un favorito existente | 200 OK | Correcto |
+| Verificar la eliminación | 200 OK | Correcto |
+| Eliminar un favorito inexistente | 404 Not Found | Correcto |
+| Consultar favoritos sin token | 401 Unauthorized | Correcto |
+
+#### Evidencias
+
+Las pruebas funcionales se documentaron mediante las siguientes capturas:
+
+- EV-45: consulta inicial de favoritos.
+- EV-46: creación de un favorito.
+- EV-47: validación de favorito duplicado.
+- EV-48: consulta de favoritos después de la creación.
+- EV-49: eliminación de un favorito.
+- EV-50: verificación de eliminación.
+- EV-51: intento de eliminar un favorito inexistente.
+- EV-52: protección del endpoint sin token.
+
+Todas las capturas se encuentran en `docs/evidencias/03_refactorizacion/`.
+
+#### Resultado de la refactorización
+
+La implementación permitió corregir los problemas de persistencia y eliminación identificados en el módulo original. También se centralizaron las reglas de negocio y se separaron las responsabilidades del recurso HTTP, el servicio y el repositorio.
+
+Las pruebas confirmaron que los favoritos pueden crearse, consultarse y eliminarse correctamente, que no se permiten registros duplicados y que las solicitudes sin autenticación reciben una respuesta HTTP 401.
+
+Al finalizar las pruebas se restauró el archivo `db.json` al estado original, verificando que conservara sus 22 productos, cuatro categorías y una colección de favoritos vacía.
+
+Con esta implementación, los módulos de productos, categorías y favoritos utilizan una arquitectura coherente basada en Repository y Service Layer, mientras que la autenticación se centraliza mediante Decorator.
+
 # 8. Pruebas y validación final
 
 *Pendiente de desarrollo.*
