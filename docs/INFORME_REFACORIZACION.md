@@ -399,6 +399,87 @@ El patrón Service Layer fue implementado e integrado en el módulo de productos
 
 La aplicación de esta arquitectura a los módulos de categorías y favoritos queda pendiente de las siguientes etapas de refactorización.
 
+### 7.7. Refactorización del módulo de categorías: Category Repository y Category Service
+
+#### Problemas identificados
+
+En la implementación original de `CategoriesResource` se identificaron los siguientes problemas:
+
+- El recurso accedía directamente a `DatabaseConnection`, generando acoplamiento entre la capa de presentación y la persistencia.
+- La validación de categorías duplicadas comparaba una cadena de texto con una lista de diccionarios, por lo que no funcionaba correctamente.
+- La creación de categorías podía producir registros duplicados debido a la modificación de una lista compartida y a una segunda inserción en la base de datos.
+- La generación de identificadores mediante el tamaño de la lista podía ocasionar colisiones después de eliminar registros.
+- El método DELETE presentaba errores en el orden de configuración del parser y en la comparación de categorías.
+- La lógica de negocio y el acceso a los datos estaban concentrados en el recurso.
+
+#### Solución implementada
+
+Se aplicaron los patrones Repository y Service Layer, reutilizando `JsonRepository`, implementado anteriormente.
+
+**1. CategoryRepository**
+
+Se creó `repositories/category_repository.py`, encargado de centralizar las operaciones de persistencia de categorías:
+
+- `get_all()`: obtiene todas las categorías.
+- `get_by_id()`: consulta una categoría por su identificador.
+- `add()`: agrega una categoría y persiste los cambios.
+- `remove()`: elimina una categoría por su nombre.
+
+El repositorio utiliza `JsonRepository` para leer y escribir la información en `db.json`.
+
+**2. CategoryService**
+
+Se creó `services/category_service.py` para concentrar las reglas de negocio:
+
+- Consulta de todas las categorías y de una categoría por ID.
+- Validación de duplicados sin distinguir entre mayúsculas y minúsculas.
+- Generación de identificadores a partir del máximo ID existente.
+- Creación y eliminación de categorías mediante el repositorio.
+
+**3. Integración con CategoriesResource**
+
+Se modificó `endpoints/categories.py` para delegar las operaciones en `CategoryService`.
+
+También se aplicó el decorador `@require_token` a los métodos GET, POST y DELETE, reutilizando el patrón Decorator implementado anteriormente.
+
+Se conservaron las rutas y los métodos HTTP existentes.
+
+#### Pruebas funcionales realizadas en Postman
+
+| Prueba | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Consultar todas las categorías | 200 OK | Correcto |
+| Consultar categoría por ID | 200 OK | Correcto |
+| Consultar categoría inexistente | 404 Not Found | Correcto |
+| Crear una categoría | 201 Created | Correcto |
+| Intentar crear una categoría duplicada (`MEN`) | 400 Bad Request | Correcto |
+| Eliminar una categoría | 200 OK | Correcto |
+| Verificar la eliminación | 200 OK | Correcto |
+| Consultar categorías sin token | 401 Unauthorized | Correcto |
+
+#### Evidencias
+
+Las pruebas y sus resultados se documentaron mediante las siguientes capturas:
+
+- EV-37: consulta de todas las categorías.
+- EV-38: consulta de categoría por ID.
+- EV-39: consulta de categoría inexistente.
+- EV-40: creación de categoría.
+- EV-41: validación de categoría duplicada.
+- EV-42: eliminación de categoría.
+- EV-43: verificación de eliminación.
+- EV-44: protección del endpoint sin token.
+
+Todas las capturas se encuentran en `docs/evidencias/03_refactorizacion/`.
+
+#### Resultado de la refactorización
+
+La separación de responsabilidades permitió reducir el acoplamiento del recurso con la persistencia, centralizar las reglas de negocio y corregir los errores de creación, validación y eliminación de categorías.
+
+Al finalizar las pruebas se restauró el archivo `db.json` al estado original, conservando sus 22 productos y sus cuatro categorías iniciales.
+
+Con esta implementación, el módulo de categorías utiliza una estructura más organizada, reutilizable y fácil de mantener.
+
 # 8. Pruebas y validación final
 
 *Pendiente de desarrollo.*
