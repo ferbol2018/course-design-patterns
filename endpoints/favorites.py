@@ -1,71 +1,71 @@
 from flask_restful import Resource, reqparse
-import json
-from flask import request
-from utils.database_connection import DatabaseConnection
-
-def is_valid_token(token):
-    return token == 'abcd1234'
+from services.favorite_service import FavoriteService
+from security.auth_decorator import require_token
 
 
 class FavoritesResource(Resource):
     def __init__(self):
-        self.db = DatabaseConnection('favorites.json')
-        self.db.connect()
+        self.service = FavoriteService()
 
-        self.favorites = self.db.get_favorites()
-
+    @require_token
     def get(self):
-        token = request.headers.get('Authorization')
-        
-        if not token:
-            return {'message': 'Unauthorized access token not found'}, 401
+        return self.service.get_all_favorites(), 200
 
-        if not is_valid_token(token):
-            return {'message': 'Unauthorized invalid token'}, 401
-
-        return self.db.get_favorites(), 200
-
+    @require_token
     def post(self):
-        token = request.headers.get('Authorization')
         parser = reqparse.RequestParser()
-        parser.add_argument('user_id', type=int, required=True, help='User ID')
-        parser.add_argument('product_id', type=int, required=True, help='Product ID')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
-
+        parser.add_argument(
+            'user_id',
+            type=int,
+            required=True,
+            help='User ID'
+        )
+        parser.add_argument(
+            'product_id',
+            type=int,
+            required=True,
+            help='Product ID'
+        )
 
         args = parser.parse_args()
-        new_favorite = {
-            'user_id': args['user_id'],
-            'product_id': args['product_id']
-        }
 
-        self.favorites.append(new_favorite)
-        self.db.add_favorite(new_favorite)
-        return {'message': 'Product added to favorites', 'favorite': new_favorite}, 201
+        new_favorite = self.service.add_favorite(
+            args['user_id'],
+            args['product_id']
+        )
 
+        if new_favorite is None:
+            return {'message': 'Favorite already exists'}, 400
+
+        return {
+            'message': 'Product added to favorites',
+            'favorite': new_favorite
+        }, 201
+
+    @require_token
     def delete(self):
-        token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
-
         parser = reqparse.RequestParser()
-        parser.add_argument('user_id', type=int, required=True, help='User ID')
-        parser.add_argument('product_id', type=int, required=True, help='Product ID')
+        parser.add_argument(
+            'user_id',
+            type=int,
+            required=True,
+            help='User ID'
+        )
+        parser.add_argument(
+            'product_id',
+            type=int,
+            required=True,
+            help='Product ID'
+        )
 
         args = parser.parse_args()
-        user_id = args['user_id']
-        product_id = args['product_id']
 
-        # Encuentra y elimina el producto de favoritos
-        self.favorites = [favorite for favorite in self.favorites
-                          if not (favorite['user_id'] == user_id and favorite['product_id'] == product_id)]
-        self.db.save_favorites(self.favorites)
+        deleted = self.service.remove_favorite(
+            args['user_id'],
+            args['product_id']
+        )
+
+        if not deleted:
+            return {'message': 'Favorite not found'}, 404
 
         return {'message': 'Product removed from favorites'}, 200
