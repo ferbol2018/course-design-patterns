@@ -1,12 +1,12 @@
 from flask_restful import Resource, reqparse
 from flask import request
-from repositories.product_repository import ProductRepository
+from services.product_service import ProductService
 from security.auth_decorator import require_token
 
 class ProductsResource(Resource):
     def __init__(self):
-        # Se utiliza el repositorio para acceder a los productos.
-        self.repository = ProductRepository()
+        # Se utiliza el servicio para gestionar las operaciones de productos.
+        self.service = ProductService()
 
     @require_token
     def get(self, product_id=None):
@@ -15,11 +15,11 @@ class ProductsResource(Resource):
 
         # Consulta los productos que pertenecen a una categoría.
         if category_filter:
-            return self.repository.get_by_category(category_filter)
+            return self.service.get_products_by_category(category_filter)
 
         # Busca un producto específico por su identificador.
         if product_id is not None:
-            product = self.repository.get_by_id(product_id)
+            product = self.service.get_product_by_id(product_id)
 
             if product is not None:
                 return product
@@ -27,7 +27,7 @@ class ProductsResource(Resource):
             return {'message': 'Product not found'}, 404
 
         # Si no hay filtros, devuelve todos los productos.
-        return self.repository.get_all()
+        return self.service.get_all_products()
 
     @require_token
     def post(self):
@@ -48,18 +48,11 @@ class ProductsResource(Resource):
 
         args = parser.parse_args()
 
-        # Consulta los productos para calcular el siguiente ID.
-        products = self.repository.get_all()
-
-        new_product = {
-            # Utiliza el mayor ID existente para evitar duplicados.
-            'id': max((p['id'] for p in products), default=0) + 1,
-            'name': args['name'],
-            'category': args['category'],
-            'price': args['price']
-        }
-
-        # Delega la persistencia del nuevo producto al repositorio.
-        self.repository.add(new_product)
+        # Delega la creación del producto al servicio.
+        new_product = self.service.create_product(
+            args['name'],
+            args['category'],
+            args['price']
+        )
 
         return {'mensaje': 'Product added', 'product': new_product}, 201

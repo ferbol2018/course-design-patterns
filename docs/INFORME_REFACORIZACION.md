@@ -146,7 +146,7 @@ Los patrones inicialmente considerados son:
 
 - **Repository:** encapsular el acceso y la persistencia de datos.
 - **Decorator:** centralizar la protección de los endpoints mediante autenticación reutilizable.
-- **Service Layer:** separar las reglas de negocio de los recursos HTTP.
+- **Service Layer:** implementado en el módulo de productos para separar las reglas de negocio de los recursos HTTP.
 - **Application Factory:** organizar la creación y configuración de la aplicación Flask.
 
 Cada patrón deberá justificarse mediante su relación con los problemas identificados y las mejoras obtenidas.
@@ -320,6 +320,84 @@ Las seis pruebas finalizaron satisfactoriamente.
 El patrón Decorator fue implementado e integrado en el recurso de productos. Las pruebas funcionales confirmaron la centralización de la autenticación, el rechazo de solicitudes no autorizadas y la compatibilidad entre el proceso de inicio de sesión y el acceso a los productos.
 
 La aplicación de este mecanismo a los demás recursos se considera parte de la continuación de la refactorización.
+
+### 7.6. Implementación del patrón Service Layer
+
+**Problema abordado**
+
+Después de integrar `ProductRepository`, se identificó que el recurso `ProductsResource` todavía concentraba responsabilidades relacionadas con la lógica de negocio, como la generación de identificadores, la construcción de nuevos productos y la coordinación de las operaciones de consulta y creación.
+
+Aunque el patrón Repository permitió separar el acceso a los datos, todavía era necesario establecer una capa intermedia que aislara las reglas de negocio de los recursos HTTP.
+
+**Solución implementada**
+
+Se creó el directorio `services/` y el archivo `services/product_service.py`, donde se implementó la clase `ProductService`.
+
+Esta clase utiliza `ProductRepository` para acceder a los datos y centraliza las operaciones relacionadas con la gestión de productos.
+
+Se implementaron los siguientes métodos:
+
+- `get_all_products()`: obtiene todos los productos mediante el repositorio.
+- `get_product_by_id(product_id)`: consulta un producto por su identificador.
+- `get_products_by_category(category)`: obtiene los productos correspondientes a una categoría.
+- `create_product(name, category, price)`: construye un nuevo producto, calcula el siguiente identificador disponible y delega su almacenamiento al repositorio.
+
+Adicionalmente, el constructor permite recibir una instancia de repositorio mediante inyección de dependencias, facilitando las pruebas y reduciendo el acoplamiento entre componentes.
+
+**Integración con ProductsResource**
+
+Se modificó `endpoints/products.py` para utilizar `ProductService` en lugar de acceder directamente a `ProductRepository`.
+
+Con esta modificación, el recurso HTTP conserva las responsabilidades relacionadas con la recepción de solicitudes, lectura de parámetros, autenticación y generación de respuestas HTTP.
+
+La lógica de negocio relacionada con la consulta, filtrado y creación de productos queda delegada a la capa de servicios.
+
+Se conservaron las rutas, los parámetros, la estructura de las respuestas y los códigos de estado HTTP existentes.
+
+El flujo de responsabilidades quedó organizado de la siguiente manera:
+
+1. `ProductsResource`: recibe y procesa la solicitud HTTP.
+2. `ProductService`: ejecuta la lógica de negocio.
+3. `ProductRepository`: gestiona las operaciones sobre los productos.
+4. `JsonRepository`: realiza la lectura y escritura del archivo JSON.
+
+**Pruebas funcionales realizadas**
+
+Se ejecutaron pruebas mediante Postman para verificar la integración de la capa de servicios:
+
+| Prueba | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| GET /products | 200 OK | 200 OK |
+| GET /products?category=men | 200 OK | 200 OK |
+| GET /products/1 | 200 OK | 200 OK |
+| GET /products/999 | 404 Not Found | 404 Not Found |
+| POST /products | 201 Created | 201 Created |
+| GET /products/22, después de la creación | 200 OK | 200 OK |
+
+Las pruebas confirmaron que las operaciones de consulta, filtrado y creación continuaron funcionando después de introducir la nueva capa de servicios.
+
+También se verificó que el producto creado mediante POST pudiera recuperarse posteriormente, comprobando su persistencia en el archivo `db.json`.
+
+**Control de los datos de prueba**
+
+Después de comprobar la persistencia, se restauró el archivo `db.json` al estado registrado en el repositorio Git, evitando conservar el producto utilizado durante la prueba.
+
+La verificación posterior confirmó que la base de datos volvió a contener sus 22 productos originales.
+
+**Evidencias**
+
+- EV-31: Consulta de todos los productos mediante Service Layer.
+- EV-32: Filtrado de productos por categoría mediante Service Layer.
+- EV-33: Consulta de producto por identificador mediante Service Layer.
+- EV-34: Respuesta 404 al consultar un producto inexistente.
+- EV-35: Creación de producto mediante Service Layer.
+- EV-36: Verificación de persistencia del producto creado.
+
+**Estado de implementación**
+
+El patrón Service Layer fue implementado e integrado en el módulo de productos. Las pruebas funcionales realizadas en Postman confirmaron la correcta delegación de las operaciones de negocio y la conservación del comportamiento esperado de la API.
+
+La aplicación de esta arquitectura a los módulos de categorías y favoritos queda pendiente de las siguientes etapas de refactorización.
 
 # 8. Pruebas y validación final
 
