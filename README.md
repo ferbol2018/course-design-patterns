@@ -1,129 +1,260 @@
-# Description
+# REST API Refactoring – Design Patterns
 
-The following is a simple implementation of a REST API with poor coding practices and no software design. Try to improve this code by applying everything you've learned about software design patterns, clean code, and SOLID principles.
+## Description
 
-# How to Run
+This project is a REST API developed with Flask and Flask-RESTful. It was originally designed with poor coding practices and limited separation of responsibilities.
 
-1. **Download Python** from [Python Official Website](https://www.python.org/downloads/).
+As part of the **Software Design Patterns** course, the application was analyzed and refactored to improve its architecture, maintainability, code organization, and functional behavior.
 
-2. **Install Python** and set up the environment variable.
+The refactoring focused on applying the following design patterns:
 
-3. **Open Git Bash.** I recommend using Git Bash for the following steps.
+- **Repository Pattern:** Separates data access operations from the application logic.
+- **Service Layer Pattern:** Centralizes business logic and separates it from HTTP resources.
+- **Decorator Pattern:** Provides reusable authentication and token validation.
 
-4. **Clone this repository** or unzip the folder and go to the folder
+The application manages products, categories, and user favorites using JSON files for data persistence.
 
-5. **Create a virtual environment** using the following command:
-   ```
-   python -m venv venv
-   ```
+## Technologies
 
-6. **Activate the virtual environment** with this command:
-   ```
-   source venv/bin/activate
-   ```
+- Python 3
+- Flask
+- Flask-RESTful
+- JSON
+- Postman
+- Git and GitHub
 
-7. **Install Flask** by running:
-   ```
-   pip install Flask
-   ```
+## Project Architecture
 
-8. **Install Flask-RESTful** with the following command:
-   ```
-   pip install flask_restful
-   ```
+The application follows a layered structure:
 
-9. **Download Insomnia** from [Insomnia Website](https://insomnia.rest/download) or Postman
+```text
+course_desing_patterns/
+│
+├── endpoints/
+│   ├── auth.py
+│   ├── products.py
+│   ├── categories.py
+│   └── favorites.py
+│
+├── repositories/
+│   ├── json_repository.py
+│   ├── product_repository.py
+│   ├── category_repository.py
+│   └── favorite_repository.py
+│
+├── services/
+│   ├── product_service.py
+│   ├── category_service.py
+│   └── favorite_service.py
+│
+├── security/
+│   └── auth_decorator.py
+│
+├── docs/
+│   ├── INFORME_REFACTORIZACION.md
+│   └── evidencias/
+│
+├── app.py
+└── db.json
+```
 
+### Design Patterns Applied
 
-10. **Run** the Flask app with this command:
-    ```
-    python app.py
-    ```
+**1. Repository Pattern**
 
-11. **Use Insomnia** or Postman to make requests to the URL provided by the Python app.
+The repositories encapsulate data access operations for products, categories, and favorites. The `JsonRepository` class provides reusable JSON reading and writing functionality.
 
-Certainly, here are the improved and corrected steps for your API endpoints:
+**2. Service Layer Pattern**
 
-# Endpoints
+The service classes contain the business rules and coordinate operations between HTTP resources and repositories.
 
-1. **Login**: Returns a fake token for authentication.
-    - **Method**: POST
-    - **Path**: /auth
+**3. Decorator Pattern**
 
-2. **Products**:
+The `@require_token` decorator centralizes authentication validation and protects the API resource methods.
 
-   - **Get Products**
-     ```
-     {
-         "method": "GET",
-         "path": "/products",
-         "authToken": "required"
-     }
-     ```
+## How to Run
 
-   - **Get Product**
-     ```
-     {
-         "method": "GET",
-         "path": "/products/productId",
-         "authToken": "required"
-     }
-     ```
+### 1. Install Python
 
-   - **Get Products by Category**
-     ```
-     {
-         "method": "GET",
-         "path": "/products?category=categoryName",
-         "authToken": "required"
-     }
-     ```
+Download and install Python from the [official Python website](https://www.python.org/downloads/).
 
-   - **Create Product**
-     ```
-     {
-         "method": "POST",
-         "path": "/products",
-         "authToken": "required",
-         "body": {
-             "name": "nameProduct",
-             "category": "categoryProduct",
-             "price": 9
-         }
-     }
-     ```
+### 2. Clone the repository
 
-3. **Categories**
+```bash
+git clone https://github.com/ferbol2018/course-design-patterns.git
+cd course-design-patterns
+```
 
-   - **Get Categories**
-     ```
-     {
-         "method": "GET",
-         "path": "/categories",
-         "authToken": "required"
-     }
-     ```
+### 3. Create a virtual environment
 
-   - **Create Category**
-     ```
-     {
-         "method": "POST",
-         "path": "/categories",
-         "authToken": "required",
-         "body": {
-             "name": "nameProduct"
-         }
-     }
-     ```
+```powershell
+python -m venv .venv
+```
 
-   - **Delete Category**
-     ```
-     {
-         "method": "DELETE",
-         "path": "/categories",
-         "authToken": "required",
-         "body": {
-             "name": "nameProduct"
-         }
-     }
-     ```
+### 4. Activate the virtual environment
+
+For Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 5. Install dependencies
+
+```powershell
+pip install Flask Flask-RESTful
+```
+
+### 6. Run the application
+
+```powershell
+python app.py
+```
+
+The API will be available at:
+
+```text
+http://127.0.0.1:5000
+```
+
+## Authentication
+
+The API uses a simulated authentication mechanism for academic purposes.
+
+### Login
+
+- **Method:** POST
+- **Path:** `/auth`
+
+Request body:
+
+```json
+{
+    "username": "student",
+    "password": "desingp"
+}
+```
+
+The login endpoint returns an authentication token.
+
+For testing purposes, the valid token is:
+
+```text
+abcd1234
+```
+
+Include the token in the `Authorization` header when accessing protected endpoints:
+
+```text
+Authorization: abcd1234
+```
+
+**Note:** This is a simulated authentication mechanism and is not intended for production environments.
+
+## API Endpoints
+
+Base URL:
+
+```text
+http://127.0.0.1:5000
+```
+
+### 1. Products
+
+| Operation | Method | Path | Authentication |
+|---|---|---|---|
+| Get all products | GET | `/products` | Required |
+| Get product by ID | GET | `/products/<productId>` | Required |
+| Filter products by category | GET | `/products?category=men` | Required |
+| Create product | POST | `/products` | Required |
+
+Create product request:
+
+```json
+{
+    "name": "New Product",
+    "category": "men",
+    "price": 9
+}
+```
+
+### 2. Categories
+
+| Operation | Method | Path | Authentication |
+|---|---|---|---|
+| Get all categories | GET | `/categories` | Required |
+| Get category by ID | GET | `/categories/<categoryId>` | Required |
+| Create category | POST | `/categories` | Required |
+| Delete category | DELETE | `/categories` | Required |
+
+Create category request:
+
+```json
+{
+    "name": "electronics"
+}
+```
+
+Delete category request:
+
+```json
+{
+    "name": "electronics"
+}
+```
+
+### 3. Favorites
+
+| Operation | Method | Path | Authentication |
+|---|---|---|---|
+| Get favorites | GET | `/favorites` | Required |
+| Add favorite | POST | `/favorites` | Required |
+| Delete favorite | DELETE | `/favorites` | Required |
+
+Add or delete favorite request:
+
+```json
+{
+    "user_id": 1,
+    "product_id": 1
+}
+```
+
+## Data Persistence
+
+The application uses `db.json` as its data storage file.
+
+It contains the following collections:
+
+- `products`
+- `categories`
+- `favorites`
+
+The repositories manage the reading and writing operations, avoiding direct file access from the HTTP resources.
+
+## Testing
+
+The API endpoints were tested using **Postman**.
+
+The tests covered:
+
+- Authentication with valid and invalid tokens.
+- Access to protected endpoints.
+- Product queries, filtering, and creation.
+- Category queries, creation, duplicate validation, and deletion.
+- Favorite creation, duplicate validation, retrieval, and deletion.
+- Data persistence and verification of final application behavior.
+
+## Documentation and Evidence
+
+The project includes a technical report and screenshots documenting the diagnosis, implementation, and testing process.
+
+- **Refactoring report:** `docs/INFORME_REFACTORIZACION.md`
+- **Initial state evidence:** `docs/evidencias/01_estado_inicial/`
+- **Diagnosis evidence:** `docs/evidencias/02_diagnostico/`
+- **Refactoring evidence:** `docs/evidencias/03_refactorizacion/`
+- **Final integration tests:** `docs/evidencias/04_pruebas_finales/`
+
+## Repository
+
+GitHub: https://github.com/ferbol2018/course-design-patterns
