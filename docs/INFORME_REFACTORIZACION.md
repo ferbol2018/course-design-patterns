@@ -2,11 +2,13 @@
 ## Aplicación REST de gestión de productos, categorías y favoritos
 
 **Asignatura:** Patrones de Diseño de Software  
-**Proyecto:** Actividad 2 – Refactorización de una API REST  
+**Docente:** Edwin Alexander Puertas Del Castillo  
+**Proyecto:** Actividad evaluativa 2 - Hacia un código más legible y mantenible en el tiempo 
 **Lenguaje:** Python  
 **Framework:** Flask y Flask-RESTful  
 **Estado del documento:** En elaboración  
 **Fecha de inicio:** 29 de noviembre de 2026
+**Presentado por:** Fernando José Bolivar Navarro
 
 ---
 
@@ -123,7 +125,7 @@ La solicitud DELETE devolvió HTTP 500 Internal Server Error debido a la invocac
 
 Estos resultados demuestran inconsistencias entre las respuestas HTTP y las operaciones reales de persistencia.
 
-**Evidencias relacionadas:** EV-12 y las capturas correspondientes a la prueba POST de favoritos.
+**Evidencias relacionadas:** EV-13 (creación de favorito), EV-14 (consulta de lista de favoritos vacía) y EV-15 (error durante la eliminación de favoritos).
 
 # 5. Análisis y propuesta de solución
 
@@ -138,18 +140,42 @@ La propuesta inicial contempla:
 - Mejorar el manejo de errores.
 - Separar la configuración de la aplicación del registro de rutas.
 
-# 6. Patrones de diseño propuestos
+# 6. Patrones de diseño seleccionados
 
-La selección definitiva y su implementación se documentarán después de diseñar la arquitectura objetivo.
+A partir del diagnóstico y de los problemas identificados, se seleccionaron tres patrones de diseño que permiten mejorar la organización, mantenibilidad y separación de responsabilidades de la aplicación.
 
-Los patrones inicialmente considerados son:
+### 6.1. Repository
 
-- **Repository:** encapsular el acceso y la persistencia de datos.
-- **Decorator:** centralizar la protección de los endpoints mediante autenticación reutilizable.
-- **Service Layer:** implementado en el módulo de productos para separar las reglas de negocio de los recursos HTTP.
-- **Application Factory:** organizar la creación y configuración de la aplicación Flask.
+Se implementó para separar el acceso y la persistencia de los datos de los recursos HTTP y de la lógica de negocio.
 
-Cada patrón deberá justificarse mediante su relación con los problemas identificados y las mejoras obtenidas.
+Su aplicación se refleja en:
+
+- `JsonRepository`: centraliza la lectura y escritura de archivos JSON.
+- `ProductRepository`: administra las operaciones de persistencia de productos.
+- `CategoryRepository`: administra las operaciones de persistencia de categorías.
+- `FavoriteRepository`: administra las operaciones de persistencia de favoritos.
+
+### 6.2. Decorator
+
+Se implementó mediante el decorador `@require_token`, encargado de validar el token de autenticación antes de ejecutar los métodos protegidos de los recursos.
+
+Se integró en las operaciones GET, POST y DELETE de los recursos de productos, categorías y favoritos, evitando repetir la lógica de autenticación en cada método.
+
+### 6.3. Service Layer
+
+Se implementó para separar las reglas de negocio de la atención de solicitudes HTTP y del acceso a datos.
+
+Se crearon los siguientes servicios:
+
+- `ProductService`: gestiona las operaciones y reglas de negocio relacionadas con productos.
+- `CategoryService`: gestiona la creación, consulta y eliminación de categorías, incluyendo la validación de duplicados.
+- `FavoriteService`: gestiona la creación, consulta y eliminación de favoritos, incluyendo la prevención de registros duplicados.
+
+### 6.4. Patrón evaluado y no implementado
+
+También se consideró el patrón Application Factory para organizar la creación y configuración de la aplicación Flask. Sin embargo, se decidió no implementarlo porque, dentro del alcance de este proyecto, no se identificó una necesidad concreta que justificara agregar esa abstracción.
+
+La creación de la aplicación y el registro de sus rutas permanecen centralizados en `app.py`, manteniendo la solución enfocada en los problemas que se identificaron durante el diagnóstico.
 
 # 7. Implementación de la refactorización
 
@@ -186,7 +212,7 @@ Durante la prueba se almacenó un conjunto de datos de ejemplo y posteriormente 
 
 Se cuenta con un repositorio genérico de persistencia JSON funcional, que constituye la base para la creación de repositorios específicos y la posterior integración con la capa de servicios.
 
-La integración con los recursos existentes y la migración de las operaciones de persistencia se realizarán progresivamente.
+Posteriormente, este repositorio genérico fue reutilizado en los módulos de productos, categorías y favoritos, mediante la implementación de repositorios específicos. De esta manera, se centralizó el acceso a los datos y se redujo el acoplamiento entre los recursos HTTP y la persistencia.
 
 ### 7.2. Implementación del repositorio de productos
 
@@ -212,7 +238,7 @@ Las pruebas fueron satisfactorias y no requirieron modificar la estructura de la
 
 **Evidencia:** EV-17-prueba-product-repository.png.
 
-**Estado:** Repositorio de productos creado y pruebas iniciales de consulta aprobadas. La integración con el endpoint de productos está pendiente.
+**Estado:** Repositorio de productos creado y pruebas iniciales de consulta aprobadas. La integración con ProductsResource fue implementada y validada mediante pruebas funcionales en Postman, como se describe en el apartado 7.4.
 
 ### 7.3. Validación de escritura del repositorio de productos
 
@@ -250,6 +276,8 @@ Con esta modificación, la responsabilidad de consultar, filtrar y almacenar pro
 **Evidencias:** EV-19 a EV-24, correspondientes a las pruebas de integración del repositorio con el endpoint de productos.
 
 **Estado:** Integración del patrón Repository en el módulo de productos implementada y validada.
+
+**Evolución de la implementación:** Esta integración representó una etapa intermedia de la refactorización. Posteriormente, con la implementación del patrón Service Layer, documentada en la sección 7.6, la comunicación entre `ProductsResource` y `ProductRepository` quedó mediada por `ProductService`, logrando una separación más clara entre la capa HTTP, la lógica de negocio y la persistencia.
 
 ### 7.5. Implementación del patrón Decorator para la autenticación
 
@@ -319,7 +347,7 @@ Las seis pruebas finalizaron satisfactoriamente.
 
 El patrón Decorator fue implementado e integrado en el recurso de productos. Las pruebas funcionales confirmaron la centralización de la autenticación, el rechazo de solicitudes no autorizadas y la compatibilidad entre el proceso de inicio de sesión y el acceso a los productos.
 
-La aplicación de este mecanismo a los demás recursos se considera parte de la continuación de la refactorización.
+Posteriormente, el decorador `@require_token` también se integró en los métodos GET, POST y DELETE de `CategoriesResource` y `FavoritesResource`. De esta manera, los módulos de productos, categorías y favoritos comparten un mecanismo centralizado de autenticación. Las pruebas funcionales de las tres rutas confirmaron el rechazo de solicitudes sin token y el acceso con un token válido.
 
 ### 7.6. Implementación del patrón Service Layer
 
@@ -397,7 +425,7 @@ La verificación posterior confirmó que la base de datos volvió a contener sus
 
 El patrón Service Layer fue implementado e integrado en el módulo de productos. Las pruebas funcionales realizadas en Postman confirmaron la correcta delegación de las operaciones de negocio y la conservación del comportamiento esperado de la API.
 
-La aplicación de esta arquitectura a los módulos de categorías y favoritos queda pendiente de las siguientes etapas de refactorización.
+La arquitectura Service Layer fue extendida posteriormente a los módulos de categorías y favoritos, como se documenta en los apartados 7.7 y 7.8.
 
 ### 7.7. Refactorización del módulo de categorías: Category Repository y Category Service
 
@@ -570,22 +598,244 @@ Con esta implementación, los módulos de productos, categorías y favoritos uti
 
 # 8. Pruebas y validación final
 
-*Pendiente de desarrollo.*
+Una vez implementados los patrones de diseño, se realizaron pruebas funcionales mediante Postman para verificar que los cambios conservaran el comportamiento esperado de la API y corrigieran los problemas identificados durante el diagnóstico inicial.
 
-Se registrarán las pruebas posteriores a la refactorización, incluyendo autenticación, productos, categorías, favoritos, persistencia y manejo de errores.
+Las pruebas se ejecutaron sobre los endpoints de autenticación, productos, categorías y favoritos. También se verificaron las operaciones de creación, consulta, eliminación, persistencia de datos y control de acceso.
+
+## 8.1. Pruebas de autenticación
+
+Se verificó el funcionamiento del proceso de inicio de sesión y la protección de los recursos mediante el decorador `@require_token`.
+
+Los resultados fueron los siguientes:
+
+| Escenario | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Inicio de sesión con credenciales válidas | 200 OK | 200 OK |
+| Consulta de productos sin token | 401 Unauthorized | 401 Unauthorized |
+| Consulta de productos con token válido | 200 OK | 200 OK |
+| Consulta de categorías sin token | 401 Unauthorized | 401 Unauthorized |
+| Consulta de favoritos sin token | 401 Unauthorized | 401 Unauthorized |
+
+Las pruebas confirmaron que los recursos protegidos rechazan las solicitudes sin autorización y permiten el acceso cuando se proporciona el token válido.
+
+## 8.2. Pruebas del módulo de productos
+
+Se verificaron las operaciones principales del módulo:
+
+- Consulta general de productos.
+- Filtrado de productos por categoría.
+- Consulta de un producto mediante su identificador.
+- Respuesta 404 cuando el producto solicitado no existe.
+- Creación de un producto y verificación de su persistencia.
+
+Las pruebas permitieron comprobar la integración entre `ProductsResource`, `ProductService` y `ProductRepository`.
+
+## 8.3. Pruebas del módulo de categorías
+
+Se realizaron pruebas para comprobar:
+
+- Consulta de todas las categorías.
+- Consulta de una categoría por identificador.
+- Respuesta 404 para identificadores inexistentes.
+- Creación de nuevas categorías.
+- Rechazo de categorías duplicadas.
+- Eliminación de categorías existentes.
+- Verificación de la eliminación mediante una nueva consulta.
+
+Los resultados confirmaron que las operaciones de categorías se ejecutan correctamente mediante `CategoryService` y `CategoryRepository`.
+
+## 8.4. Pruebas del módulo de favoritos
+
+Se verificaron los siguientes escenarios:
+
+- Consulta inicial de favoritos.
+- Registro de un producto como favorito.
+- Rechazo del registro duplicado.
+- Consulta para comprobar la persistencia del favorito.
+- Eliminación de un favorito existente.
+- Respuesta 404 al intentar eliminar un favorito inexistente.
+- Verificación de la eliminación mediante una nueva consulta.
+
+Estas pruebas permitieron comprobar la corrección del error original de eliminación y la persistencia de los datos en `db.json`.
+
+## 8.5. Evidencias y resultado general
+
+Las pruebas funcionales se documentaron mediante capturas de pantalla de Postman, organizadas en las carpetas de evidencias del proyecto.
+
+Las evidencias EV-53 a EV-64 corresponden a la validación integral final de autenticación, productos, categorías y favoritos.
+
+Al finalizar las pruebas, se verificó el estado de los datos:
+
+| Colección | Registros |
+|---|---:|
+| Productos | 22 |
+| Categorías | 4 |
+| Favoritos | 0 |
+
+**Detalle de las evidencias finales:**
+
+- **EV-53:** Autenticación mediante `POST /auth`.
+- **EV-54:** Consulta de productos sin token (401).
+- **EV-55:** Consulta de productos con token válido (200).
+- **EV-56:** Filtrado de productos por categoría (200).
+- **EV-57:** Consulta de categorías sin token (401).
+- **EV-58:** Consulta de categorías con token válido (200).
+- **EV-59:** Consulta de favoritos sin token (401).
+- **EV-60:** Consulta de favoritos con token válido y lista vacía (200).
+- **EV-61:** Creación de un favorito (201).
+- **EV-62:** Verificación de persistencia del favorito creado.
+- **EV-63:** Eliminación del favorito (200).
+- **EV-64:** Verificación de la eliminación del favorito y lista vacía.
+
+Los datos temporales utilizados durante las pruebas fueron eliminados y se restauró el estado original de `db.json`.
+
+En general, las pruebas confirmaron que la aplicación conserva sus operaciones principales, centraliza la autenticación, separa las responsabilidades de acceso a datos y lógica de negocio, y corrige los errores identificados en la implementación original.
 
 # 9. Comparación antes y después
 
-*Pendiente de desarrollo.*
+La refactorización permitió mejorar la organización interna de la aplicación REST sin cambiar su propósito principal ni las operaciones que ofrece al usuario.
 
-Se comparará la implementación original con la solución refactorizada, considerando calidad del código, separación de responsabilidades, mantenibilidad y comportamiento funcional.
+A continuación, se presenta una comparación entre la implementación original y la solución refactorizada.
+
+## 9.1. Arquitectura original (antes de la refactorización)
+
+La arquitectura original concentraba varias responsabilidades en los recursos HTTP. Estos accedían directamente a los archivos JSON y gestionaban operaciones de consulta, validación y persistencia.
+
+Además, la autenticación no se aplicaba de manera uniforme en todos los endpoints y el módulo de favoritos presentaba una inconsistencia en la ubicación de sus datos.
+
+```mermaid
+flowchart TD
+    A[Cliente HTTP / Postman] --> B[Aplicación Flask]
+    B --> C[ProductsResource]
+    B --> D[CategoriesResource]
+    B --> E[FavoritesResource]
+
+    C --> F[DatabaseConnection]
+    D --> F
+    E --> G[DatabaseConnection de favoritos]
+
+    F --> H[(db.json)]
+    G --> I[(favorites.json)]
+
+    C -.-> J[Autenticación no uniforme]
+    D -.-> J
+    E -.-> J
+```
+
+## 9.2. Arquitectura refactorizada (después)
+
+La arquitectura refactorizada distribuye las responsabilidades en capas. Los recursos HTTP reciben las solicitudes y delegan las operaciones a los servicios. Los servicios contienen las reglas de negocio y utilizan repositorios para acceder a los datos. El repositorio genérico centraliza la lectura y escritura de archivos JSON.
+
+El decorador `@require_token` protege los métodos de los recursos antes de ejecutar sus operaciones.
+
+```mermaid
+flowchart TD
+    A[Cliente HTTP / Postman] --> B[Aplicacion Flask / app.py]
+
+    B --> C[ProductsResource]
+    B --> D[CategoriesResource]
+    B --> E[FavoritesResource]
+
+    C --> F[ProductService]
+    D --> G[CategoryService]
+    E --> H[FavoriteService]
+
+    F --> I[ProductRepository]
+    G --> J[CategoryRepository]
+    H --> K[FavoriteRepository]
+
+    I --> L[JsonRepository]
+    J --> L
+    K --> L
+
+    L --> M[(db.json)]
+
+    N[require_token] -.-> C
+    N -.-> D
+    N -.-> E
+```
+
+## 9.3. Comparación de la arquitectura
+
+| Aspecto | Antes de la refactorización | Después de la refactorización |
+|---|---|---|
+| Acceso a datos | Los recursos accedían directamente a archivos JSON mediante `DatabaseConnection`. | Se centralizó el acceso a los archivos mediante repositorios. |
+| Persistencia | Existían inconsistencias en la lectura y escritura de datos. | Se implementó `JsonRepository` para centralizar las operaciones de lectura y escritura JSON. |
+| Lógica de negocio | Parte de la lógica estaba concentrada en los recursos de la API. | Se trasladó a clases de servicio independientes. |
+| Autenticación | La validación del token estaba dispersa y presentaba inconsistencias. | Se centralizó mediante el decorador `@require_token`. |
+| Productos | El recurso concentraba operaciones de consulta y creación. | Se separaron las responsabilidades entre `ProductsResource`, `ProductService` y `ProductRepository`. |
+| Categorías | Existían problemas con duplicados, identificadores y eliminación. | Se implementaron `CategoryService` y `CategoryRepository` para gestionar las operaciones. |
+| Favoritos | La persistencia y eliminación presentaban errores. | Se implementaron `FavoriteService` y `FavoriteRepository`, integrados con `db.json`. |
+
+## 9.4. Comparación de responsabilidades
+
+La arquitectura original presentaba un mayor acoplamiento entre los recursos REST y el mecanismo de persistencia. Esto dificultaba identificar dónde se encontraba cada responsabilidad y aumentaba la complejidad del mantenimiento.
+
+Con la refactorización se establecieron tres niveles principales:
+
+- **Endpoints:** reciben las solicitudes HTTP y construyen las respuestas.
+- **Services:** contienen y coordinan la lógica de negocio.
+- **Repositories:** gestionan la lectura, escritura y consulta de los datos.
+
+El patrón Decorator complementa esta estructura al centralizar la validación de autenticación antes de ejecutar los métodos protegidos.
+
+## 9.5. Beneficios obtenidos
+
+Los principales beneficios observados fueron:
+
+1. Mayor separación de responsabilidades entre las capas de la aplicación.
+2. Reducción del acoplamiento entre los recursos y los archivos JSON.
+3. Reutilización del mecanismo de autenticación.
+4. Centralización de las operaciones de persistencia.
+5. Corrección de errores funcionales en los módulos de categorías y favoritos.
+6. Mayor facilidad para localizar y modificar la lógica de cada módulo.
+
+## 9.6. Consideraciones y limitaciones
+
+Aunque la refactorización mejoró la organización del código, la aplicación conserva algunas características de su implementación original.
+
+La persistencia continúa realizándose mediante archivos JSON, por lo que la solución no incorpora las ventajas de una base de datos relacional ni mecanismos avanzados de concurrencia.
+
+Además, no se realizó una medición cuantitativa del rendimiento antes y después de la refactorización. Por esta razón, las mejoras descritas se refieren principalmente a la estructura, organización y comportamiento funcional del software.
 
 # 10. Conclusiones y reflexión técnica
 
-*Pendiente de desarrollo.*
+## 10.1. Conclusiones
 
-Se documentarán los aprendizajes obtenidos durante el proceso, los beneficios de los patrones aplicados y las limitaciones de la solución.
+El desarrollo de esta actividad permitió comprender la importancia de aplicar patrones de diseño para mejorar la organización, mantenibilidad y separación de responsabilidades en un proyecto de software existente.
+
+Durante el diagnóstico inicial se identificaron problemas relacionados con el acoplamiento entre los recursos REST y la persistencia, la concentración de lógica de negocio, la duplicación de responsabilidades y los errores en las operaciones de categorías y favoritos.
+
+La implementación del patrón Repository permitió centralizar el acceso a los archivos JSON, mientras que Service Layer facilitó la separación de la lógica de negocio respecto de los endpoints. Por su parte, Decorator permitió reutilizar y centralizar la validación del token de autenticación.
+
+La aplicación de estas soluciones en los módulos de productos, categorías y favoritos permitió corregir problemas funcionales y establecer una estructura más organizada. Las pruebas realizadas en Postman confirmaron que las operaciones principales continuaron funcionando después de los cambios.
+
+En conclusión, los patrones de diseño no deben aplicarse únicamente por cumplir una estructura teórica, sino cuando ofrecen una solución concreta a un problema identificado en el software.
+
+## 10.2. Reflexión sobre el aprendizaje
+
+Uno de los aprendizajes más importantes fue comprender que refactorizar no consiste simplemente en cambiar nombres de clases o mover instrucciones entre archivos. Es necesario analizar primero el comportamiento del sistema, identificar los problemas y aplicar soluciones que mantengan la funcionalidad existente.
+
+El aspecto más sencillo fue reconocer la utilidad de separar las operaciones de acceso a datos mediante repositorios, una vez comprendida la estructura del proyecto.
+
+Uno de los mayores desafíos fue integrar los cambios sin afectar el funcionamiento de los endpoints. También fue necesario revisar cuidadosamente la persistencia de los datos y comprobar mediante pruebas que los errores originales realmente hubieran sido corregidos.
+
+La utilización de Git permitió mantener un historial de los avances y trabajar en una rama independiente de la versión original. Asimismo, Postman facilitó la comprobación de las respuestas HTTP y el comportamiento de cada operación.
+
+Finalmente, esta actividad permitió fortalecer la comprensión de los patrones Repository, Service Layer y Decorator, así como reconocer la importancia de realizar un diagnóstico previo, implementar cambios graduales y validar cada modificación antes de continuar.
 
 # 11. Referencias bibliográficas
 
-*Pendiente de completar con las fuentes técnicas y bibliográficas utilizadas durante el desarrollo.*Get-Item .\docs\INFORME_REFACORIZACION.md | Select-Object Name, Length, LastWriteTime
+Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design patterns: Elements of reusable object-oriented software*. Addison-Wesley.
+
+Martin, R. C. (2003). *Agile software development: Principles, patterns, and practices*. Prentice Hall.
+
+Pallets Projects. (s. f.). *Flask documentation*. https://flask.palletsprojects.com/
+
+Python Software Foundation. (s. f.). *Python documentation*. https://docs.python.org/3/
+
+Flask-RESTful. (s. f.). *Flask-RESTful documentation*. https://flask-restful.readthedocs.io/
+
+Postman. (s. f.). *Postman documentation*. https://learning.postman.com/docs/
+
+Git. (s. f.). *Git documentation*. https://git-scm.com/doc
